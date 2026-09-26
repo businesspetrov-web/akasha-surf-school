@@ -71,7 +71,7 @@ export function blockAt(db: Db, baseId: BaseId, sportId: SportId | null, date: s
       (b) =>
         b.baseId === baseId &&
         b.date === date &&
-        b.kind === "block" &&
+        // camps block the slots too ("рецепцията блокира слотове и екипировка")
         (b.sports.length === 0 || (sportId !== null && b.sports.includes(sportId))) &&
         overlaps(from, to, toMin(b.start), toMin(b.end)),
     ) ?? null

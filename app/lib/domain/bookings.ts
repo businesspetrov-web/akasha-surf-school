@@ -245,8 +245,9 @@ function normaliseParticipants(db: Db, input: LessonInput): Participant[] {
 }
 
 // What the client actually paid for this booking (the refundable amount).
+// Rental insurance is non-refundable, so it never turns into credit.
 export function paidFor(db: Db, bookingId: string): number {
-  return money(db.tab.filter((e) => e.refId === bookingId && e.paymentId).reduce((s, e) => s + e.amount, 0))
+  return money(db.tab.filter((e) => e.refId === bookingId && e.paymentId && e.source !== "insurance").reduce((s, e) => s + e.amount, 0))
 }
 
 function releaseSession(db: Db, sessionId: string | null, excludeBookingId: string): void {
@@ -326,7 +327,9 @@ export function moveBooking(db: Db, actor: Actor, bookingId: string, to: { date:
     const gate = onlineGate(db, to.date)
     if (!gate.ok) return gate
   } else if (actor.role === "instructor") {
-    if (!old || actor.id !== old.instructorId) return fail("common.forbidden")
+    // actor.id is the staff user id; the session holds the instructor record id.
+    const me = db.staff.find((u) => u.id === actor.id)?.instructorId ?? null
+    if (!old || !me || me !== old.instructorId) return fail("common.forbidden")
   }
 
   const keepInstructor = to.instructorId !== undefined ? to.instructorId : b.instructorChosen ? (old?.instructorId ?? null) : null

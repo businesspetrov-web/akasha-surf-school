@@ -2,7 +2,8 @@
 import tailwindcss from "@tailwindcss/vite"
 
 // The prototype is a static SPA (demo data in the browser), published to GitHub Pages.
-// NUXT_APP_BASE_URL is set by the Pages workflow to "/<repo>/"; locally it stays "/".
+// PAGES_BASE_URL is set by the Pages workflow to "/<repo>/" at build time; locally it stays "/".
+// (NUXT_APP_BASE_URL is a runtime override and breaks prerendering of the SPA shell.)
 export default defineNuxtConfig({
   ssr: false,
   modules: ["@nuxt/fonts", "shadcn-nuxt", "@pinia/nuxt"],
@@ -18,11 +19,20 @@ export default defineNuxtConfig({
   imports: { imports: [{ from: "vue-sonner", name: "toast" }] },
   shadcn: { prefix: "", componentDir: "./app/components/ui" },
   app: {
+    baseURL: process.env.PAGES_BASE_URL || "/",
     head: {
       htmlAttrs: { lang: "bg" },
       title: "Akasha Surf School",
       meta: [{ name: "viewport", content: "width=device-width, initial-scale=1" }],
       link: [{ rel: "icon", type: "image/svg+xml", href: "favicon.svg" }],
+    },
+  },
+  // A pure SPA: generate only the app shell (index.html; the Pages workflow copies it to 404.html
+  // so deep links work). Prerendering every page under a sub-path base produces redirect stubs.
+  hooks: {
+    "prerender:routes"(ctx) {
+      ctx.routes.clear()
+      ctx.routes.add("/")
     },
   },
   compatibilityDate: "2025-04-06",
