@@ -1,0 +1,9 @@
+{
+  "extends": "./.nuxt/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "paths": { "~/*": ["./app/*"], "@/*": ["./app/*"], "~~/*": ["./*"], "@@/*": ["./*"] }
+  },
+  "exclude": [".output", "node_modules", "dist"]
+}

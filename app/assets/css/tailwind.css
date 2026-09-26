@@ -1,0 +1,248 @@
+/* app/assets/css/tailwind.css — design tokens adapted from ERP Factory (CoreERP), ocean palette for Akasha */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  CoreERP corporate design system.
+  Light, calm operational surface with a deep navy command sidebar.
+  Built on shadcn-vue token conventions (Tailwind v4 / oklch).
+*/
+
+:root {
+  --radius: 0.625rem;
+
+  --background: oklch(0.985 0.002 247);
+  --foreground: oklch(0.21 0.03 257);
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 257);
+
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.03 257);
+
+  /* Corporate blue */
+  --primary: oklch(0.62 0.11 190);
+  --primary-foreground: oklch(0.985 0.005 247);
+
+  --secondary: oklch(0.967 0.005 247);
+  --secondary-foreground: oklch(0.28 0.03 257);
+
+  --muted: oklch(0.967 0.004 247);
+  --muted-foreground: oklch(0.552 0.02 257);
+
+  --accent: oklch(0.95 0.02 210);
+  --accent-foreground: oklch(0.34 0.05 257);
+
+  --destructive: oklch(0.58 0.21 27);
+  --destructive-foreground: oklch(0.985 0.005 247);
+
+  --border: oklch(0.922 0.005 247);
+  --input: oklch(0.922 0.005 247);
+  --ring: oklch(0.62 0.11 190);
+
+  /* Status / data palette */
+  --success: oklch(0.62 0.15 155);
+  --success-foreground: oklch(0.985 0.01 155);
+  --warning: oklch(0.74 0.16 75);
+  --warning-foreground: oklch(0.27 0.05 75);
+  --info: oklch(0.58 0.13 235);
+  --info-foreground: oklch(0.985 0.01 235);
+  --idle: oklch(0.62 0.02 257);
+  --rented: oklch(0.55 0.16 295);
+  /* Brand (from the Akasha logo) */
+  --brand-indigo: #3a2d5e;
+  --brand-teal: #2bb3b1;
+  --brand-sun: #f2cf3b;
+
+  /* Chart series */
+  --chart-1: oklch(0.62 0.11 190);
+  --chart-2: oklch(0.62 0.15 155);
+  --chart-3: oklch(0.74 0.16 75);
+  --chart-4: oklch(0.58 0.21 27);
+  --chart-5: oklch(0.42 0.1 295);
+
+  /* Command sidebar — deep navy */
+  --sidebar: oklch(0.29 0.07 295);
+  --sidebar-foreground: oklch(0.86 0.015 257);
+  --sidebar-primary: oklch(0.86 0.16 95);
+  --sidebar-primary-foreground: oklch(0.25 0.06 295);
+  --sidebar-accent: oklch(0.36 0.08 295);
+  --sidebar-accent-foreground: oklch(0.97 0.005 247);
+  --sidebar-border: oklch(0.38 0.07 295);
+  --sidebar-ring: oklch(0.62 0.16 255);
+}
+
+.dark {
+  --background: oklch(0.18 0.025 260);
+  --foreground: oklch(0.95 0.01 247);
+
+  --card: oklch(0.22 0.03 260);
+  --card-foreground: oklch(0.95 0.01 247);
+
+  --popover: oklch(0.22 0.03 260);
+  --popover-foreground: oklch(0.95 0.01 247);
+
+  --primary: oklch(0.65 0.16 255);
+  --primary-foreground: oklch(0.18 0.03 260);
+
+  --secondary: oklch(0.28 0.03 260);
+  --secondary-foreground: oklch(0.95 0.01 247);
+
+  --muted: oklch(0.28 0.03 260);
+  --muted-foreground: oklch(0.7 0.02 257);
+
+  --accent: oklch(0.32 0.04 260);
+  --accent-foreground: oklch(0.97 0.005 247);
+
+  --destructive: oklch(0.65 0.2 27);
+  --destructive-foreground: oklch(0.98 0.01 247);
+
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.65 0.16 255);
+
+  --success: oklch(0.68 0.15 155);
+  --warning: oklch(0.78 0.16 75);
+  --info: oklch(0.65 0.13 235);
+  --idle: oklch(0.68 0.02 257);
+  --rented: oklch(0.66 0.16 295);
+
+  --chart-1: oklch(0.65 0.16 255);
+  --chart-2: oklch(0.68 0.15 155);
+  --chart-3: oklch(0.78 0.16 75);
+  --chart-4: oklch(0.65 0.2 27);
+  --chart-5: oklch(0.66 0.16 295);
+
+  --sidebar: oklch(0.15 0.022 260);
+  --sidebar-foreground: oklch(0.86 0.015 257);
+  --sidebar-primary: oklch(0.65 0.16 255);
+  --sidebar-primary-foreground: oklch(0.99 0.005 247);
+  --sidebar-accent: oklch(0.26 0.03 260);
+  --sidebar-accent-foreground: oklch(0.97 0.005 247);
+  --sidebar-border: oklch(0.28 0.03 260);
+  --sidebar-ring: oklch(0.65 0.16 255);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-idle: var(--idle);
+  --color-rented: var(--rented);
+  --color-brand-indigo: var(--brand-indigo);
+  --color-brand-teal: var(--brand-teal);
+  --color-brand-sun: var(--brand-sun);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 22%, transparent);
+  }
+
+  /* Refined corporate scrollbars */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--muted-foreground) 28%, transparent);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--muted-foreground) 45%, transparent);
+    background-clip: padding-box;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(to right, color-mix(in oklch, var(--border) 60%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklch, var(--border) 60%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .animate-in-up {
+    animation: akasha-in-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes akasha-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
