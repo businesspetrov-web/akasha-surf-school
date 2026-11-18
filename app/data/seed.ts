@@ -12,7 +12,7 @@ import { payBalance, sell } from "@/lib/domain/tab"
 import { grantCredit } from "@/lib/domain/credits"
 import { findSlots } from "@/lib/domain/availability"
 
-export const DB_VERSION = 3
+export const DB_VERSION = 4
 export const DEMO_TODAY = "2026-07-15"
 export const DEMO_CLIENT_ID = "cli-maria"
 
@@ -58,6 +58,14 @@ export function emptyDb(): Db {
     prices: buildPrices(),
     rentalPrices: structuredClone(RENTAL_PRICES),
     counters: { booking: 1000 },
+    registrations: [],
+    stays: [],
+    availability: [],
+    followUps: [],
+    lessonReports: [],
+    deposits: [],
+    inventory: [],
+    commissionCloses: [],
   }
 }
 

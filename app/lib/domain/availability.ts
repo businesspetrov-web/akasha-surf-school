@@ -89,6 +89,10 @@ export function instructorBusy(db: Db, instructorId: string, date: string, from:
   )
 }
 
+export function isDayOff(db: Db, instructorId: string, date: string): boolean {
+  return db.instructors.find((i) => i.id === instructorId)?.daysOff?.includes(date) ?? false
+}
+
 export function instructorsFor(db: Db, baseId: BaseId, sportId: SportId): Instructor[] {
   return db.instructors.filter((i) => i.active && i.baseIds.includes(baseId) && i.sports.includes(sportId))
 }
@@ -203,7 +207,7 @@ export function findSlots(db: Db, q: SlotQuery): SlotOption[] {
     // 2. Otherwise a new session needs a free instructor...
     const movingSession = moving?.sessionId ?? undefined
     const candidates = instructorsFor(db, q.baseId, q.sportId).filter(
-      (i) => (!q.instructorId || i.id === q.instructorId) && !instructorBusy(db, i.id, q.date, from, to, soleSession(db, movingSession, q.excludeBookingId)),
+      (i) => (!q.instructorId || i.id === q.instructorId) && !isDayOff(db, i.id, q.date) && !instructorBusy(db, i.id, q.date, from, to, soleSession(db, movingSession, q.excludeBookingId)),
     )
     if (candidates.length === 0) {
       slot.reason = q.instructorId ? "avail.instructorBusy" : "avail.noInstructor"

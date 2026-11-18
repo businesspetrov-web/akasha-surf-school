@@ -162,5 +162,10 @@ export const SETTINGS: Settings = {
   umbrellaHoldMinutes: 60,
   multisportUndoMinutes: 15,
   showTransferToClient: true,
+  timeZone: "Europe/Sofia",
+  defaultLang: "bg",
+  paymentMethods: { cash: true, card: true, applePay: true, googlePay: true, bankTransfer: false },
+  instructorAccess: { canMoveLessons: true, canTransfer: true, canSetLevels: true, seesOwnPaidStatus: true, canReportOutcome: true },
+  rentalDeposit: 50,
   expenseCategories: ["Гориво", "Ремонт на екипировка", "Консумативи кафене", "Заплати", "Наем", "Маркетинг", "Други"],
 }

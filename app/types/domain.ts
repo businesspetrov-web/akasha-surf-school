@@ -60,6 +60,8 @@ export interface Instructor {
   phone: string
   color: string
   active: boolean
+  daysOff?: string[] // YYYY-MM-DD dates the instructor does not work (no lessons can be booked)
+  commission?: { individual: number; group: number } // % of the lesson revenue, by lesson type
 }
 
 export interface StaffUser {
@@ -197,7 +199,7 @@ export interface Waiver {
   lang: Lang
 }
 
-export type Source = "lesson" | "rental" | "cafe" | "coworking" | "umbrella" | "event" | "insurance" | "other"
+export type Source = "lesson" | "rental" | "cafe" | "coworking" | "umbrella" | "event" | "insurance" | "advance" | "other"
 
 // A line on a client's single running tab (or an anonymous quick sale when clientId is null).
 export interface TabEntry {
@@ -383,6 +385,129 @@ export interface Settings {
   multisportUndoMinutes: number
   showTransferToClient: boolean
   expenseCategories: string[]
+  // --- added for the SchedulAI-inspired release (all optional so older saved data still loads)
+  timeZone?: string
+  defaultLang?: Lang
+  paymentMethods?: { cash: boolean; card: boolean; applePay: boolean; googlePay: boolean; bankTransfer: boolean }
+  instructorAccess?: { canMoveLessons: boolean; canTransfer: boolean; canSetLevels: boolean; seesOwnPaidStatus: boolean; canReportOutcome: boolean }
+  rentalDeposit?: number // default cash deposit per rented item, €
+}
+
+// ---- SchedulAI-inspired release ------------------------------------------------------------
+
+// A submission of the public registration form (signed). Staff review it and approve it into a new
+// client profile or link it to an existing one.
+export interface Registration {
+  id: string
+  createdAt: string
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  birthDate: string
+  lang: Lang
+  baseId: BaseId | null
+  stayFrom: string | null
+  stayTo: string | null
+  sports: SportId[]
+  level: Level
+  lessonsWanted: number
+  notes: string
+  children: { firstName: string; lastName: string; birthDate: string }[]
+  signature: string // data URL of the drawn signature
+  waiverAccepted: boolean
+  status: "pending" | "approved" | "linked" | "rejected"
+  clientId: string | null
+  reviewedBy: string | null
+  reviewedAt: string | null
+  reviewNote: string
+}
+
+// When a client is in town (trip dates), tracked separately from the days he can take lessons.
+export interface Stay {
+  id: string
+  clientId: string
+  baseId: BaseId | null
+  from: string
+  to: string
+  accommodation: string
+  lessonsWanted: number
+  note: string
+}
+
+export interface LessonAvailability {
+  id: string
+  clientId: string
+  date: string
+  part: "morning" | "afternoon" | "all"
+  note: string
+}
+
+export interface FollowUp {
+  id: string
+  clientId: string
+  title: string
+  due: string
+  assignedTo: string | null // staff user id
+  done: boolean
+  doneAt: string | null
+  createdBy: string
+  createdAt: string
+}
+
+// What the instructor reports after a lesson; the admin confirms the final amount.
+export interface LessonReport {
+  id: string
+  sessionId: string
+  reportedBy: string // staff user id
+  reportedAt: string
+  actualMin: number
+  taught: string
+  topics: string[]
+  levelSuggestions: { clientId: string; level: Level }[]
+  status: "reported" | "confirmed"
+  confirmedBy: string | null
+  confirmedAt: string | null
+  adjustments: { bookingId: string; original: number; final: number }[]
+}
+
+export interface Deposit {
+  id: string
+  bookingId: string
+  clientId: string
+  baseId: BaseId
+  amount: number
+  method: "cash" | "card"
+  takenAt: string
+  takenBy: string
+  status: "held" | "refunded" | "retained"
+  settledAt: string | null
+  settledBy: string | null
+  note: string
+}
+
+export interface InventoryItem {
+  id: string
+  baseId: BaseId
+  poolId: string | null // the bookable pool this stock belongs to, if any
+  category: "board" | "sail" | "wetsuit" | "lycra" | "vest" | "paddle" | "kayak" | "accessory"
+  name: string
+  size: string
+  qty: number
+  condition: "good" | "worn" | "repair"
+  note: string
+}
+
+export interface CommissionClose {
+  id: string
+  instructorId: string
+  month: string // YYYY-MM
+  lessons: number
+  hours: number
+  revenue: number
+  amount: number
+  savedAt: string
+  savedBy: string
 }
 
 export interface Db {
@@ -415,6 +540,14 @@ export interface Db {
   prices: PriceRow[]
   rentalPrices: RentalPrice[]
   counters: { booking: number }
+  registrations: Registration[]
+  stays: Stay[]
+  availability: LessonAvailability[]
+  followUps: FollowUp[]
+  lessonReports: LessonReport[]
+  deposits: Deposit[]
+  inventory: InventoryItem[]
+  commissionCloses: CommissionClose[]
 }
 
 // Every domain action returns a value or a translatable error — never throws for business rules.

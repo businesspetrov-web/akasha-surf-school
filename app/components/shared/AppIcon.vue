@@ -6,11 +6,13 @@ import { computed, type Component } from "vue"
 import {
   Anchor, Bell, CalendarRange, ChartColumn, ClipboardList, Coffee, Droplets, Fish, Flower2, Laptop, LayoutDashboard,
   PartyPopper, Receipt, Sailboat, Settings, Ship, Sun, Umbrella, Users, Wallet, Waves, Circle,
+  ClipboardPen, Plane, ListTodo, ClipboardCheck, ReceiptText, UserCog, Package,
 } from "lucide-vue-next"
 
 const ICONS: Record<string, Component> = {
   Anchor, Bell, CalendarRange, ChartColumn, ClipboardList, Coffee, Droplets, Fish, Flower2, Laptop, LayoutDashboard,
   PartyPopper, Receipt, Sailboat, Settings, Ship, Sun, Umbrella, Users, Wallet, Waves,
+  ClipboardPen, Plane, ListTodo, ClipboardCheck, ReceiptText, UserCog, Package,
 }
 const props = defineProps<{ name: string }>()
 const icon = computed(() => ICONS[props.name] ?? Circle)

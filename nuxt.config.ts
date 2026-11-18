@@ -19,7 +19,7 @@ export default defineNuxtConfig({
   imports: { imports: [{ from: "vue-sonner", name: "toast" }] },
   shadcn: { prefix: "", componentDir: "./app/components/ui" },
   app: {
-    baseURL: process.env.PAGES_BASE_URL || "/",
+    baseURL: (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.PAGES_BASE_URL || "/",
     head: {
       htmlAttrs: { lang: "bg" },
       title: "Akasha Surf School",
