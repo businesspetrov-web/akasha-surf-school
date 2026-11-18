@@ -5,6 +5,7 @@
 import type { BaseId, Db, EquipKind, Instructor, Level, LessonType, MenuItem, PriceRow, RentalPrice, Result, Settings, SportId, Tier, L10n } from "@/types/domain"
 import { uid } from "@/lib/ids"
 import { fail, isManager, money, ok, type Actor } from "./core"
+import { paymentMethodsOf } from "./settings2"
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const STAMP = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/
@@ -30,6 +31,9 @@ function count(n: number): Result<number> {
 export function setOnlineBookingOpen(db: Db, actor: Actor, open: boolean): Result<boolean> {
   const g = guard(actor)
   if (!g.ok) return g
+  // Online booking needs at least one online payment method (Settings → Payments).
+  const pm = paymentMethodsOf(db)
+  if (open && !(pm.card || pm.applePay || pm.googlePay)) return fail("settings2.needOnlineMethod")
   db.settings.onlineBookingOpen = open
   return ok(open)
 }

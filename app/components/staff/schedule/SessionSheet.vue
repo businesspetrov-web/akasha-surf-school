@@ -1,22 +1,27 @@
 <!-- app/components/staff/schedule/SessionSheet.vue -->
 <!-- Side sheet of one session on the day board: details, whole-session actions (complete, transfer,
-     weather) and every booking in it with its participants (level, last staff note) and actions. -->
+     weather), the lesson outcome report (report / confirm) and every booking in it with its
+     participants (level, last staff note) and actions. -->
 <script setup lang="ts">
-import { computed } from "vue"
-import { BadgeAlert, CloudRain, NotebookPen, UserPlus, Users } from "lucide-vue-next"
+import { computed, ref } from "vue"
+import { BadgeAlert, CheckCheck, ClipboardCheck, CloudRain, NotebookPen, UserPlus, Users } from "lucide-vue-next"
 import { useDb } from "@/stores/db"
 import { useSession } from "@/stores/session"
 import { useI18n } from "@/composables/useI18n"
 import { clientName } from "@/lib/domain/core"
 import { sessionCapacity } from "@/lib/domain/availability"
 import { SPORT_COLOR, canWorkSession, seesMoney, seesPaidOf, sessionBookings } from "@/lib/domain/schedule"
-import { fromMin, toMin } from "@/lib/time"
+import { canReport, reportBookings, reportOf } from "@/lib/domain/lessonreports"
+import { fromMin, minutesUntil, toMin } from "@/lib/time"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import StatusPill from "@/components/shared/StatusPill.vue"
 import AppIcon from "@/components/shared/AppIcon.vue"
 import BookingActions from "@/components/staff/booking/BookingActions.vue"
 import SessionActions from "@/components/staff/booking/SessionActions.vue"
+import LessonReportForm from "@/components/staff/lessonreports/LessonReportForm.vue"
+import LessonReportConfirm from "@/components/staff/lessonreports/LessonReportConfirm.vue"
+import LessonReportSummary from "@/components/staff/lessonreports/LessonReportSummary.vue"
 
 const open = defineModel<boolean>("open", { default: false })
 const props = defineProps<{ sessionId: string | null }>()
@@ -36,6 +41,21 @@ const end = computed(() => (s.value ? fromMin(toMin(s.value.start) + s.value.dur
 const paidVisible = computed(() => seesPaidOf(me.role, me.instructorId, s.value))
 const money = computed(() => seesMoney(me.role))
 const canJoin = computed(() => !!s.value && s.value.status === "scheduled" && s.value.type === "group" && seats.value < capacity.value && money.value)
+
+// lesson outcome report
+const report = computed(() => (s.value ? reportOf(dbs.db, s.value.id) : undefined))
+const canReportHere = computed(
+  () =>
+    !!s.value &&
+    !!me.actor &&
+    s.value.status !== "cancelled" &&
+    report.value?.status !== "confirmed" &&
+    minutesUntil(dbs.db.settings.demoNow, s.value.date, s.value.start) <= 0 &&
+    reportBookings(dbs.db, s.value.id).length > 0 &&
+    canReport(dbs.db, me.actor, s.value),
+)
+const reportOpen = ref(false)
+const confirmOpen = ref(false)
 
 function participantInfo(clientId: string | null) {
   const c = clientId ? dbs.db.clients.find((x) => x.id === clientId) : undefined
@@ -75,7 +95,14 @@ function participantInfo(clientId: string | null) {
         <div class="mt-4 flex flex-wrap items-center gap-1.5">
           <SessionActions :session="s" />
           <Button v-if="canJoin" size="sm" variant="outline" @click="emit('addBooking', s.id)"><UserPlus />{{ t("sc.addToGroup") }}</Button>
+          <Button v-if="canReportHere" size="sm" variant="outline" @click="reportOpen = true"><ClipboardCheck />{{ report ? t("lr.editReport") : t("lr.reportOutcome") }}</Button>
+          <Button v-if="money && report?.status === 'reported'" size="sm" @click="confirmOpen = true"><CheckCheck />{{ t("lr.confirm.open") }}</Button>
         </div>
+
+        <template v-if="report">
+          <h3 class="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{{ t("lr.sheetTitle") }}</h3>
+          <LessonReportSummary :report="report" />
+        </template>
 
         <h3 class="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{{ t("sc.bookingsInSession", { n: bookings.length }) }}</h3>
         <div class="space-y-2.5">
@@ -115,6 +142,8 @@ function participantInfo(clientId: string | null) {
           </article>
         </div>
       </template>
+      <LessonReportForm v-model:open="reportOpen" :session-id="s?.id ?? null" />
+      <LessonReportConfirm v-model:open="confirmOpen" :report-id="report?.id ?? null" />
     </SheetContent>
   </Sheet>
 </template>

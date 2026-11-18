@@ -33,6 +33,9 @@ import StatusPill from "@/components/shared/StatusPill.vue"
 import AppIcon from "@/components/shared/AppIcon.vue"
 import StaffClientFormDialog from "@/components/staff/clients/StaffClientFormDialog.vue"
 import ClientTabCard from "@/components/staff/clients/ClientTabCard.vue"
+import ClientStaysCard from "@/components/staff/stays/ClientStaysCard.vue"
+import ClientFollowUps from "@/components/staff/followups/ClientFollowUps.vue"
+import ContactButtons from "@/components/shared/ContactButtons.vue"
 import ClientGdprDialog from "@/components/staff/clients/ClientGdprDialog.vue"
 import BookingDetailSheet from "@/components/staff/booking/BookingDetailSheet.vue"
 import StaffNewBookingDialog from "@/components/staff/booking/StaffNewBookingDialog.vue"
@@ -149,6 +152,7 @@ const LV_TONE: Record<string, string> = { beginner: "", intermediate: "border-in
       <StatusPill v-if="waiver" status="w" tone="green" :label="t('sc.waiver.ok', { season: dbs.db.settings.season })" />
       <StatusPill v-else status="w" tone="amber" :label="t('sc.waiver.missing')" />
       <StatusPill v-if="c.noShows > 0" status="ns" tone="red" :label="t('sc.noShows', { n: c.noShows })" />
+      <ContactButtons v-if="c.phone" :phone="c.phone" :name="c.firstName" :email="c.email" :lang="c.lang" size="sm" class="ml-auto" />
       <StatusPill v-if="money && c.discount" status="d" tone="violet" :label="t('sc.discount.badge', { v: c.discount.kind === 'percent' ? `${c.discount.value}%` : eur(c.discount.value) })" />
     </div>
 
@@ -326,6 +330,8 @@ const LV_TONE: Record<string, string> = { beginner: "", intermediate: "border-in
         </Card>
 
         <ClientTabCard v-if="money" :client-id="c.id" />
+        <ClientStaysCard :client-id="c.id" />
+        <ClientFollowUps v-if="money" :client-id="c.id" />
 
         <!-- history -->
         <Card class="gap-0 py-0">

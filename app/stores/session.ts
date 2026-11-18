@@ -26,6 +26,14 @@ function read(): Saved {
   return { userId: null, role: null, lang: "bg", baseId: "perla" }
 }
 
+function localStorageHasSession(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== null
+  } catch {
+    return false
+  }
+}
+
 export const useSession = defineStore("session", () => {
   const saved = read()
   const userId = ref<string | null>(saved.userId)
@@ -42,6 +50,8 @@ export const useSession = defineStore("session", () => {
   })
 
   const dbs = useDb()
+  // A first-time visitor gets the school's default language (Settings → Language).
+  if (!localStorageHasSession()) lang.value = dbs.db.settings.defaultLang ?? "bg"
 
   const staffUser = computed(() => (role.value && role.value !== "client" ? dbs.db.staff.find((s) => s.id === userId.value) : undefined))
   const client = computed(() => (role.value === "client" ? dbs.db.clients.find((c) => c.id === userId.value && !c.deleted) : undefined))

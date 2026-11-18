@@ -24,6 +24,7 @@ import EmptyState from "@/components/app/EmptyState.vue"
 import InfoHint from "@/components/app/InfoHint.vue"
 import AppIcon from "@/components/shared/AppIcon.vue"
 import DashAlerts from "@/components/staff/dashboard/DashAlerts.vue"
+import DashFollowUps from "@/components/staff/followups/DashFollowUps.vue"
 import SessionSheet from "@/components/staff/schedule/SessionSheet.vue"
 import BookingDetailSheet from "@/components/staff/booking/BookingDetailSheet.vue"
 import StaffNewBookingDialog from "@/components/staff/booking/StaffNewBookingDialog.vue"
@@ -207,6 +208,7 @@ function addToSession(sid: string): void {
 
       <div class="space-y-5">
         <DashAlerts v-if="money" :base-id="me.baseId" @open-booking="openBooking" />
+        <DashFollowUps />
 
         <!-- instructor load -->
         <Card class="gap-0 py-0">

@@ -12,6 +12,7 @@ import { notify } from "./notify"
 import { lessonQuote, PRODUCT_DAYS, PRODUCT_HOURS, rentalPrice, type RentalMode } from "./pricing"
 import { addTabEntry, isParentOf, recordPayment } from "./tab"
 import { hasWaiver, missingWaivers } from "./clients"
+import { instructorGate } from "./access"
 
 export interface LessonInput {
   clientId: string
@@ -330,6 +331,8 @@ export function moveBooking(db: Db, actor: Actor, bookingId: string, to: { date:
     // actor.id is the staff user id; the session holds the instructor record id.
     const me = db.staff.find((u) => u.id === actor.id)?.instructorId ?? null
     if (!old || !me || me !== old.instructorId) return fail("common.forbidden")
+    const access = instructorGate(db, actor, "canMoveLessons")
+    if (!access.ok) return access
   }
 
   const keepInstructor = to.instructorId !== undefined ? to.instructorId : b.instructorChosen ? (old?.instructorId ?? null) : null
@@ -381,6 +384,8 @@ export function transferSession(db: Db, actor: Actor, sessionId: string, toInstr
   if (actor.role === "client") return fail("common.forbidden")
   const staffUser = db.staff.find((u) => u.id === actor.id)
   if (actor.role === "instructor" && staffUser?.instructorId !== s.instructorId) return fail("common.forbidden")
+  const access = instructorGate(db, actor, "canTransfer")
+  if (!access.ok) return access
   const target = db.instructors.find((i) => i.id === toInstructorId && i.active)
   if (!target) return fail("session.noSuchInstructor")
   if (!target.sports.includes(s.sportId) || !target.baseIds.includes(s.baseId)) return fail("session.instructorCannotTeach")

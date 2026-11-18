@@ -1,6 +1,7 @@
 <!-- app/components/staff/rentals/RentalNewDialog.vue -->
 <!-- New rental at the desk: client, sport, level (→ beginner/advanced board), quantity, start,
-     per hour / full day / open-ended, insurance, pay now in cash or put it on the tab. -->
+     per hour / full day / open-ended, insurance, pay now in cash or put it on the tab, and the
+     cash deposit held while the gear is out (prefilled from settings × qty, can be 0). -->
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { TriangleAlert } from "lucide-vue-next"
@@ -10,6 +11,7 @@ import { useI18n } from "@/composables/useI18n"
 import { useRun } from "@/composables/useRun"
 import { baseOf, clientOf, nowHm, sportOf, tierFor, today } from "@/lib/domain/core"
 import { createRental } from "@/lib/domain/bookings"
+import { defaultDeposit, takeDeposit } from "@/lib/domain/deposits"
 import { equipmentFor, equipmentLeft } from "@/lib/domain/availability"
 import { rentalPrice, type RentalMode } from "@/lib/domain/pricing"
 import { hasWaiver } from "@/lib/domain/clients"
@@ -38,6 +40,9 @@ const mode = ref<RentalMode>("hours")
 const hours = ref(1)
 const insurance = ref(true)
 const pay = ref<"cash" | "unpaid">("unpaid")
+const deposit = ref<number | string>(0)
+const depositMethod = ref<"cash" | "card">("cash")
+const depositTouched = ref(false)
 
 const base = computed(() => baseOf(dbs.db, props.baseId))
 const sports = computed(() => dbs.db.sports.filter((s) => s.rental && s.bases.includes(props.baseId)))
@@ -55,6 +60,9 @@ function reset(): void {
   hours.value = 1
   insurance.value = true
   pay.value = "unpaid"
+  deposit.value = defaultDeposit(dbs.db, 1)
+  depositMethod.value = "cash"
+  depositTouched.value = false
 }
 watch(open, (v) => v && reset(), { immediate: true })
 // The client's own level for the chosen sport picks the board tier.
@@ -62,6 +70,12 @@ watch([clientId, sportId], () => {
   const l = sportId.value ? client.value?.levels[sportId.value] : undefined
   if (l) level.value = l
 })
+
+// The deposit follows the quantity until the desk types its own amount.
+watch(qty, (q) => {
+  if (!depositTouched.value) deposit.value = defaultDeposit(dbs.db, q)
+})
+const depositValue = computed(() => (deposit.value === "" ? 0 : Number(deposit.value)))
 
 const startMin = computed(() => (/^\d{2}:\d{2}$/.test(start.value) ? toMin(start.value) : NaN))
 const endMin = computed(() => {
@@ -99,6 +113,7 @@ const errors = computed(() => {
   else if (endMin.value > toMin(base.value.close)) e.push(t("rent.pastClosing", { close: base.value.close }))
   if (mode.value === "hours" && !(hours.value >= 1)) e.push(t("rent.hoursMin"))
   if (availability.value.some((a) => !a.enough)) e.push(t("rent.errEquipment"))
+  if (!Number.isFinite(depositValue.value) || depositValue.value < 0 || depositValue.value > 10000) e.push(t("dep.amountInvalid"))
   return e
 })
 
@@ -122,6 +137,9 @@ function submit(): void {
     "rent.created",
   )
   if (b) {
+    const amount = depositValue.value
+    const method = depositMethod.value
+    if (amount > 0) run((db, actor) => takeDeposit(db, actor, b.id, amount, method))
     open.value = false
     emit("created", b.id)
   }
@@ -217,6 +235,16 @@ const seg = (on: boolean) => cn("h-10 flex-1 rounded-md border text-sm font-medi
             <button type="button" :class="seg(pay === 'cash')" @click="pay = 'cash'">{{ t("rent.payCash") }}</button>
             <button type="button" :class="seg(pay === 'unpaid')" @click="pay = 'unpaid'">{{ t("rent.payTab") }}</button>
           </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <Label for="rent-deposit" class="flex items-center gap-1.5">{{ t("dep.field") }} <InfoHint :text="t('dep.fieldHint')" /></Label>
+          <div class="flex gap-2">
+            <Input id="rent-deposit" v-model="deposit" type="number" min="0" step="1" inputmode="decimal" class="h-10 w-28" @input="depositTouched = true" />
+            <button type="button" :class="seg(depositMethod === 'cash')" :disabled="depositValue <= 0" @click="depositMethod = 'cash'">{{ t("dep.method.cash") }}</button>
+            <button type="button" :class="seg(depositMethod === 'card')" :disabled="depositValue <= 0" @click="depositMethod = 'card'">{{ t("dep.method.card") }}</button>
+          </div>
+          <p class="text-xs text-muted-foreground">{{ depositValue > 0 ? t("dep.notRevenue") : t("dep.none") }}</p>
         </div>
 
         <div class="flex items-center justify-between rounded-md bg-brand-indigo px-4 py-3 text-white">

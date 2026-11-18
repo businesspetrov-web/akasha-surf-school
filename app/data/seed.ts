@@ -11,8 +11,15 @@ import { createClient, signWaiver, setLevel } from "@/lib/domain/clients"
 import { payBalance, sell } from "@/lib/domain/tab"
 import { grantCredit } from "@/lib/domain/credits"
 import { findSlots } from "@/lib/domain/availability"
+import { seedRegistrations } from "@/lib/domain/registrations"
+import { seedStays } from "@/lib/domain/stays"
+import { seedFollowUps } from "@/lib/domain/followups"
+import { seedLessonReports } from "@/lib/domain/lessonreports"
+import { seedLedger } from "@/lib/domain/ledger"
+import { seedInstructors } from "@/lib/domain/instructors"
+import { seedInventory } from "@/lib/domain/inventory"
 
-export const DB_VERSION = 4
+export const DB_VERSION = 5
 export const DEMO_TODAY = "2026-07-15"
 export const DEMO_CLIENT_ID = "cli-maria"
 
@@ -326,6 +333,16 @@ export function buildSeed(): Db {
     }
   }
   void MANAGER
+
+  // Release 2 (SchedulAI-inspired) data — after all bookings exist, on the demo clock.
+  db.settings.demoNow = SETTINGS.demoNow
+  seedRegistrations(db)
+  seedStays(db)
+  seedFollowUps(db)
+  seedLessonReports(db)
+  seedLedger(db)
+  seedInstructors(db)
+  seedInventory(db)
 
   db.notifications = db.notifications.slice(0, 120)
   db.settings.demoNow = SETTINGS.demoNow

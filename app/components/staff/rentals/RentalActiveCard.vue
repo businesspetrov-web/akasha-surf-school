@@ -3,12 +3,13 @@
      badge that turns amber 5 minutes before the end and red when overdue. -->
 <script setup lang="ts">
 import { computed } from "vue"
-import { Clock, Hammer, ShieldCheck, Undo2 } from "lucide-vue-next"
+import { Clock, Hammer, HandCoins, ShieldCheck, Undo2 } from "lucide-vue-next"
 import type { Booking } from "@/types/domain"
 import { useDb } from "@/stores/db"
 import { useI18n } from "@/composables/useI18n"
 import { clientName, nowHm, sportOf } from "@/lib/domain/core"
 import { rentalMinutesLeft } from "@/lib/domain/bookings"
+import { depositOf } from "@/lib/domain/deposits"
 import { fromMin, toMin } from "@/lib/time"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -17,7 +18,8 @@ import { Card } from "@/components/ui/card"
 const props = defineProps<{ booking: Booking; canCharge: boolean }>()
 defineEmits<{ return: [id: string]; damage: [id: string] }>()
 const dbs = useDb()
-const { t, L } = useI18n()
+const { t, L, eur } = useI18n()
+const deposit = computed(() => depositOf(dbs.db, props.booking.id))
 
 const sport = computed(() => sportOf(dbs.db, props.booking.sportId))
 const left = computed(() => rentalMinutesLeft(dbs.db, props.booking))
@@ -84,6 +86,10 @@ const equipLabel = computed(() =>
         <StatusPill :status="booking.paidBy" />
         <span v-if="booking.insurance" class="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-xs font-medium text-primary"><ShieldCheck class="size-3" />{{ t("rent.insured") }}</span>
         <span v-else class="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{{ t("rent.noInsurance") }}</span>
+        <span v-if="deposit?.status === 'held'" class="inline-flex items-center gap-1 rounded-md bg-brand-sun/25 px-2 py-0.5 text-xs font-medium text-foreground" :title="t('dep.notRevenue')">
+          <HandCoins class="size-3" />{{ t("dep.badge", { amount: eur(deposit.amount) }) }}
+        </span>
+        <span v-else class="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{{ t("dep.noneShort") }}</span>
       </div>
     </div>
 

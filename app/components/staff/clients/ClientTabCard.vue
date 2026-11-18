@@ -1,14 +1,16 @@
 <!-- app/components/staff/clients/ClientTabCard.vue -->
 <!-- The client's single running tab (lessons, rentals, café, co-working…): every line, paid / due,
-     pay the whole rest in cash at the bar, or give a manual discount. Reception / manager only. -->
+     pay the whole rest in cash at the bar, pay part of it, take an advance (money on account), give a
+     manual discount, and — for a parent or child — switch to the family view. Reception / manager only. -->
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
-import { Banknote, Percent, Receipt, TriangleAlert } from "lucide-vue-next"
+import { Banknote, HandCoins, Percent, PiggyBank, Receipt, TriangleAlert, Users } from "lucide-vue-next"
 import { useDb } from "@/stores/db"
 import { useSession } from "@/stores/session"
 import { useRun } from "@/composables/useRun"
 import { useI18n } from "@/composables/useI18n"
 import { balanceOf, discountTab, payBalance } from "@/lib/domain/tab"
+import { hasFamily } from "@/lib/domain/ledger"
 import { cn } from "@/lib/utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -18,6 +20,8 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogScrollCont
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import FamilyBalanceView from "@/components/staff/payments/FamilyBalanceView.vue"
+import LedgerPaymentDialog from "@/components/staff/payments/LedgerPaymentDialog.vue"
 
 const props = defineProps<{ clientId: string }>()
 const dbs = useDb()
@@ -48,19 +52,37 @@ function applyDiscount(): void {
   if (!discValid.value) return
   if (run((db, actor) => discountTab(db, actor, props.clientId, me.baseId, disc.kind, discValue.value, disc.note.trim()), "sc.tab.discounted")) discOpen.value = false
 }
-const SOURCE_TONE: Record<string, string> = { lesson: "bg-primary/12 text-primary", rental: "bg-info/12 text-info", cafe: "bg-warning/20 text-warning-foreground", other: "bg-muted text-muted-foreground" }
+const SOURCE_TONE: Record<string, string> = { lesson: "bg-primary/12 text-primary", rental: "bg-info/12 text-info", cafe: "bg-warning/20 text-warning-foreground", advance: "bg-success/12 text-success", other: "bg-muted text-muted-foreground" }
+
+// partial payment / advance (money on account) / family view
+const ledgerOpen = ref(false)
+const ledgerKind = ref<"partial" | "advance">("partial")
+function openLedger(k: "partial" | "advance"): void {
+  ledgerKind.value = k
+  ledgerOpen.value = true
+}
+const family = computed(() => hasFamily(dbs.db, props.clientId))
+const familyView = ref(false)
 </script>
 
 <template>
   <Card class="gap-0 py-0">
     <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
       <CardTitle class="flex items-center gap-2 text-base"><Receipt class="size-4 text-muted-foreground" />{{ t("sc.tab.title") }}</CardTitle>
-      <div class="flex gap-1.5">
+      <div class="flex flex-wrap gap-1.5">
+        <label v-if="family" class="mr-1 inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+          <input v-model="familyView" type="checkbox" class="size-3.5 accent-[var(--primary)]" /><Users class="size-3.5" />{{ t("pay.family.toggle") }}
+        </label>
+        <Button size="sm" variant="outline" @click="openLedger('advance')"><PiggyBank />{{ t("pay.advance.short") }}</Button>
+        <Button size="sm" variant="outline" :disabled="bal.due <= 0" @click="openLedger('partial')"><HandCoins />{{ t("pay.partial.short") }}</Button>
         <Button size="sm" variant="outline" :disabled="bal.due <= 0" @click="discOpen = true"><Percent />{{ t("sc.tab.discount") }}</Button>
         <Button size="sm" :disabled="bal.due <= 0" @click="payOpen = true"><Banknote />{{ t("sc.tab.payCash") }}</Button>
       </div>
     </CardHeader>
-    <CardContent class="p-0">
+    <CardContent v-if="family && familyView" class="p-0">
+      <FamilyBalanceView :client-id="clientId" />
+    </CardContent>
+    <CardContent v-else class="p-0">
       <div class="grid grid-cols-3 divide-x border-b text-center">
         <div class="px-2 py-2.5">
           <p class="text-[11px] uppercase tracking-wide text-muted-foreground">{{ t("common.total") }}</p>
@@ -72,9 +94,12 @@ const SOURCE_TONE: Record<string, string> = { lesson: "bg-primary/12 text-primar
         </div>
         <div class="px-2 py-2.5">
           <p class="text-[11px] uppercase tracking-wide text-muted-foreground">{{ t("sc.tab.dueLabel") }}</p>
-          <p :class="cn('font-bold tabular-nums', bal.due > 0 ? 'text-destructive' : 'text-muted-foreground')">{{ eur(bal.due) }}</p>
+          <p :class="cn('font-bold tabular-nums', bal.due > 0 ? 'text-destructive' : 'text-muted-foreground')">{{ eur(Math.max(0, bal.due)) }}</p>
         </div>
       </div>
+      <p v-if="bal.due < 0" class="flex items-center gap-1.5 border-b bg-success/8 px-4 py-2 text-xs font-medium text-success">
+        <PiggyBank class="size-3.5" />{{ t("pay.onAccountLine", { amount: eur(-bal.due) }) }}
+      </p>
       <p v-if="bal.oldDue > 0" class="flex items-center gap-1.5 border-b bg-destructive/6 px-4 py-2 text-xs font-medium text-destructive">
         <TriangleAlert class="size-3.5" />{{ t("picker.oldDebt", { amount: eur(bal.oldDue) }) }}
       </p>
@@ -94,6 +119,8 @@ const SOURCE_TONE: Record<string, string> = { lesson: "bg-primary/12 text-primar
         <Button size="xs" variant="ghost" @click="showAll = true">{{ t("sc.showMore", { n: hiddenCount }) }}</Button>
       </div>
     </CardContent>
+
+    <LedgerPaymentDialog v-model:open="ledgerOpen" :kind="ledgerKind" :client-id="clientId" />
 
     <AlertDialog v-model:open="payOpen">
       <AlertDialogContent>

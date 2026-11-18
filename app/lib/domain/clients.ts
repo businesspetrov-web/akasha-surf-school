@@ -6,6 +6,7 @@ import { ageOn } from "@/lib/time"
 import { canHandleMoney, clientOf, fail, isManager, ok, stamp, today, type Actor } from "./core"
 import { balanceOf } from "./tab"
 import { notify } from "./notify"
+import { instructorGate } from "./access"
 
 export const CHILD_AGE = 18
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -56,7 +57,7 @@ export function createClient(db: Db, input: ClientInput): Result<Client> {
     birthDate: input.birthDate,
     weightKg: input.weightKg ?? null,
     emergencyContact: input.emergencyContact?.trim() ?? "",
-    lang: input.lang ?? "bg",
+    lang: input.lang ?? db.settings.defaultLang ?? "bg",
     parentId: input.parentId ?? null,
     levels: {},
     notes: [],
@@ -124,6 +125,10 @@ export function signWaiver(db: Db, actor: Actor, clientId: string, lang: Lang): 
 // Progress is separate from billing: only the instructor (or the team) moves a level.
 export function setLevel(db: Db, actor: Actor, clientId: string, sportId: SportId, level: Level): Result<Client> {
   if (actor.role === "client") return fail("common.forbidden")
+  if (actor.role === "instructor") {
+    const access = instructorGate(db, actor, "canSetLevels")
+    if (!access.ok) return access
+  }
   const c = clientOf(db, clientId)
   if (!c) return fail("client.notFound")
   c.levels[sportId] = level

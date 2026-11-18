@@ -1,6 +1,7 @@
 <!-- app/pages/staff/settings.vue -->
 <!-- Manager settings: season & online booking, prices, fees, inventory, instructors, café menu,
-     client visibility, expense categories, demo clock and reset. -->
+     client visibility, expense categories, demo clock and reset. Release 2: sports & levels, payment
+     methods (+ rental deposit), language & time zone, instructor access. -->
 <script setup lang="ts">
 import { ref } from "vue"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -9,7 +10,7 @@ import { useI18n } from "@/composables/useI18n"
 definePageMeta({ layout: "staff" })
 
 const { t } = useI18n()
-const TABS = ["season", "prices", "fees", "inventory", "instructors", "menu", "visibility", "categories", "demo"] as const
+const TABS = ["season", "sports", "prices", "fees", "payments", "inventory", "instructors", "access", "menu", "locale", "visibility", "categories", "demo"] as const
 const tab = ref<(typeof TABS)[number]>("season")
 </script>
 
@@ -31,6 +32,10 @@ const tab = ref<(typeof TABS)[number]>("season")
       <TabsContent value="visibility"><GeneralSettings section="visibility" /></TabsContent>
       <TabsContent value="categories"><GeneralSettings section="categories" /></TabsContent>
       <TabsContent value="demo"><GeneralSettings section="demo" /></TabsContent>
+      <TabsContent value="sports"><SportSettings /></TabsContent>
+      <TabsContent value="payments"><PaymentMethodSettings /></TabsContent>
+      <TabsContent value="locale"><LocaleSettings /></TabsContent>
+      <TabsContent value="access"><AccessSettings /></TabsContent>
     </Tabs>
   </div>
 </template>

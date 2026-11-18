@@ -1,6 +1,8 @@
 <!-- app/pages/staff/rentals.vue -->
 <!-- Rentals & MultiSport at the current base: live board with countdowns and returns, a new-rental
-     dialog, free equipment for the rest of the day, today's returns, and the MultiSport marks. -->
+     dialog, free equipment for the rest of the day, today's returns, and the MultiSport marks.
+     Rental deposits: returning the gear is one step, settling the deposit (refund / retain) the
+     next — the settle dialog opens right after a return and stays reachable from the history. -->
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { AlarmClock, CircleCheck, Hammer, Plus, Timer, Waves } from "lucide-vue-next"
@@ -11,6 +13,7 @@ import { useI18n } from "@/composables/useI18n"
 import { useRun } from "@/composables/useRun"
 import { canHandleMoney, clientName, nowHm, sportOf, tierFor, today } from "@/lib/domain/core"
 import { returnRental, rentalMinutesLeft } from "@/lib/domain/bookings"
+import { depositOf } from "@/lib/domain/deposits"
 import { rentalPrice } from "@/lib/domain/pricing"
 import { fromMin, toMin } from "@/lib/time"
 import { Button } from "@/components/ui/button"
@@ -24,6 +27,7 @@ import RentalEquipmentOverview from "@/components/staff/rentals/RentalEquipmentO
 import RentalNewDialog from "@/components/staff/rentals/RentalNewDialog.vue"
 import RentalDamageDialog from "@/components/staff/rentals/RentalDamageDialog.vue"
 import MultisportPanel from "@/components/staff/rentals/MultisportPanel.vue"
+import DepositSettleDialog from "@/components/staff/rentals/DepositSettleDialog.vue"
 
 definePageMeta({ layout: "staff" })
 
@@ -111,8 +115,23 @@ function askReturn(id: string): void {
 function doReturn(): void {
   const id = returnId.value
   returnOpen.value = false
-  if (id) run((db, actor) => returnRental(db, actor, id), "rent.returned")
+  if (!id) return
+  const done = run((db, actor) => returnRental(db, actor, id), "rent.returned")
+  // Gear is back — now ask about the deposit (separately; "later" leaves it held).
+  const dep = done ? depositOf(dbs.db, id) : undefined
+  if (dep?.status === "held" && canCharge.value) openSettle(dep.id, true)
 }
+
+const settleId = ref<string | null>(null)
+const settleAfterReturn = ref(false)
+const settleDeposit = computed(() => dbs.db.deposits.find((d) => d.id === settleId.value) ?? null)
+const settleOpen = computed({ get: () => !!settleId.value, set: (v) => !v && (settleId.value = null) })
+function openSettle(id: string, afterReturn = false): void {
+  settleAfterReturn.value = afterReturn
+  settleId.value = id
+}
+const DEP_TONE = { held: "amber", refunded: "green", retained: "red" } as const
+const depByBooking = computed(() => new Map(returned.value.map((b) => [b.id, depositOf(dbs.db, b.id)] as const).filter(([, d]) => !!d)))
 
 const damageBooking = computed(() => dbs.db.bookings.find((b) => b.id === damageId.value) ?? null)
 function damageTotal(id: string): number {
@@ -176,6 +195,18 @@ function endOf(b: { start: string; durationMin: number | null }): string {
                 </div>
                 <span class="text-sm font-semibold tabular-nums">{{ eur(b.price) }}</span>
                 <StatusPill :status="b.paidBy" />
+                <template v-if="depByBooking.get(b.id)">
+                  <Button
+                    v-if="depByBooking.get(b.id)!.status === 'held' && canCharge"
+                    variant="outline"
+                    size="sm"
+                    class="h-9 border-warning/60"
+                    @click="openSettle(depByBooking.get(b.id)!.id)"
+                  >
+                    {{ t("dep.settleShort", { amount: eur(depByBooking.get(b.id)!.amount) }) }}
+                  </Button>
+                  <StatusPill v-else :status="depByBooking.get(b.id)!.status" :tone="DEP_TONE[depByBooking.get(b.id)!.status]" :label="t(`dep.status.${depByBooking.get(b.id)!.status}`)" />
+                </template>
                 <Button v-if="canCharge" variant="ghost" size="sm" class="h-9" @click="damageId = b.id"><Hammer class="size-3.5" />{{ t("rent.damageShort") }}</Button>
               </li>
             </ul>
@@ -190,6 +221,7 @@ function endOf(b: { start: string; durationMin: number | null }): string {
 
     <RentalNewDialog v-model:open="newOpen" :base-id="session.baseId" />
     <RentalDamageDialog v-model:open="damageOpen" :booking="damageBooking" />
+    <DepositSettleDialog v-model:open="settleOpen" :deposit="settleDeposit" :after-return="settleAfterReturn" />
 
     <AlertDialog v-model:open="returnOpen">
       <AlertDialogContent>

@@ -30,7 +30,7 @@ export function presetRange(preset: Preset, todayIso: string, seasonStart: strin
   return { from: seasonStart, to: seasonEnd }
 }
 
-const SOURCES: Source[] = ["lesson", "rental", "cafe", "coworking", "umbrella", "event", "insurance", "other"]
+const SOURCES: Source[] = ["lesson", "rental", "cafe", "coworking", "umbrella", "event", "insurance", "advance", "other"]
 
 function days(f: ReportFilter): string[] {
   if (!f.from || !f.to || f.to < f.from) return []

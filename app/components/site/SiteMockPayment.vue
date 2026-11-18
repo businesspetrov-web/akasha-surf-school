@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { useDb } from "@/stores/db"
 import { useI18n } from "@/composables/useI18n"
 import { cardNumberValid, cvcValid, expiryValid, formatCardNumber, formatExpiry } from "@/lib/domain/booking-flow"
+import { paymentMethodsOf } from "@/lib/domain/settings2"
 
 const props = defineProps<{ amount: number; label?: string }>()
 const emit = defineEmits<{ (e: "paid", channel: NonNullable<Payment["channel"]>): void }>()
@@ -24,6 +25,10 @@ const expiry = ref("")
 const cvc = ref("")
 const touched = ref(false)
 const busy = ref<Payment["channel"]>(null)
+
+// Only the online methods the manager left on (Settings → Payment methods); all on when unset.
+const methods = computed(() => paymentMethodsOf(dbs.db))
+const anyWallet = computed(() => methods.value.applePay || methods.value.googlePay)
 
 const valid = computed(() => ({
   number: cardNumberValid(number.value),
@@ -46,6 +51,7 @@ function onCvc(v: string | number): void {
 // A short pause so the demo feels like a gateway round-trip.
 function pay(channel: NonNullable<Payment["channel"]>): void {
   if (busy.value) return
+  if ((channel === "card" && !methods.value.card) || (channel === "apple_pay" && !methods.value.applePay) || (channel === "google_pay" && !methods.value.googlePay)) return
   if (channel === "card") {
     touched.value = true
     if (!formOk.value) return
@@ -74,8 +80,10 @@ function pay(channel: NonNullable<Payment["channel"]>): void {
     </div>
 
     <div class="space-y-4 p-4">
-      <div class="grid gap-2 sm:grid-cols-2">
+      <p v-if="!methods.card && !anyWallet" class="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">{{ t("pay.noMethods") }}</p>
+      <div v-if="anyWallet" :class="['grid gap-2', methods.applePay && methods.googlePay && 'sm:grid-cols-2']">
         <button
+          v-if="methods.applePay"
           type="button"
           class="flex h-11 items-center justify-center gap-2 rounded-lg bg-black text-sm font-semibold text-white transition hover:bg-black/85 disabled:opacity-60"
           :disabled="!!busy"
@@ -85,6 +93,7 @@ function pay(channel: NonNullable<Payment["channel"]>): void {
           {{ t("pay.applePay") }}
         </button>
         <button
+          v-if="methods.googlePay"
           type="button"
           class="flex h-11 items-center justify-center gap-2 rounded-lg border bg-white text-sm font-semibold text-neutral-900 transition hover:bg-neutral-50 disabled:opacity-60"
           :disabled="!!busy"
@@ -95,11 +104,11 @@ function pay(channel: NonNullable<Payment["channel"]>): void {
         </button>
       </div>
 
-      <div class="flex items-center gap-3 text-xs text-muted-foreground">
+      <div v-if="anyWallet && methods.card" class="flex items-center gap-3 text-xs text-muted-foreground">
         <span class="h-px flex-1 bg-border" />{{ t("pay.orCard") }}<span class="h-px flex-1 bg-border" />
       </div>
 
-      <form class="space-y-3" novalidate @submit.prevent="pay('card')">
+      <form v-if="methods.card" class="space-y-3" novalidate @submit.prevent="pay('card')">
         <div class="space-y-1.5">
           <Label for="pay-number">{{ t("pay.cardNumber") }}</Label>
           <div class="relative">
